@@ -112,6 +112,26 @@ def test_firmware_auto_update_reads_firmware_flag() -> None:
 
 
 @pytest.mark.asyncio
+async def test_party_mode_calls_cloud_command() -> None:
+    """Party mode should call the dedicated cloud API method."""
+    entity = object.__new__(LandroidSwitch)
+    entity._serial_number = "serial"
+    entity.entity_description = next(
+        description for description in SWITCHES if description.key == "party_mode"
+    )
+    entity._attr_requires_online = True
+    entity._attr_requires_auto_schedule = False
+    entity.coordinator = SimpleNamespace(
+        cloud=SimpleNamespace(set_party_mode=AsyncMock()),
+        data={"serial": SimpleNamespace(serial_number="serial", online=True, firmware={})},
+    )
+
+    await entity.async_turn_on()
+
+    entity.coordinator.cloud.set_party_mode.assert_awaited_once_with("serial", True)
+
+
+@pytest.mark.asyncio
 async def test_firmware_auto_update_calls_cloud_command() -> None:
     """Firmware auto update should call the dedicated cloud API method."""
     entity = object.__new__(LandroidSwitch)
